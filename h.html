@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ANAM Paciente - Mi Salud</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #F8FAFC;
+            --panel: #FFFFFF;
+            --accent: #2563EB;
+            --accent-glow: rgba(37, 99, 235, 0.1);
+            --text: #0F172A;
+            --text-muted: #64748B;
+            --border: #E2E8F0;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --danger: #EF4444;
+            --safe-area-top: env(safe-area-inset-top);
+        }
+
+        [data-theme="dark"] {
+            --bg: #0F172A;
+            --panel: #1E293B;
+            --accent: #38BDF8;
+            --accent-glow: rgba(56, 189, 248, 0.1);
+            --text: #F8FAFC;
+            --text-muted: #94A3B8;
+            --border: #334155;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .screen {
+            display: none;
+            height: 100vh;
+            width: 100vw;
+            padding: 20px;
+            padding-top: calc(20px + var(--safe-area-top));
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .active { display: flex; }
+
+        /* UI Cards */
+        .card {
+            background: var(--panel);
+            padding: 18px;
+            border-radius: 24px;
+            margin-bottom: 16px;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+
+        .grid-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .stat-card {
+            background: var(--panel);
+            padding: 15px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            text-align: center;
+        }
+
+        .stat-value { font-size: 22px; font-weight: 700; color: var(--accent); display: block; }
+        .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+
+        /* Biometric Mockup */
+        .scanner-container {
+            width: 180px; height: 230px;
+            background: var(--panel);
+            border: 3px solid var(--border);
+            border-radius: 35px;
+            margin: 30px auto;
+            position: relative;
+            overflow: hidden;
+        }
+        .scanner-fill { position: absolute; bottom: 0; width: 100%; height: 0%; background: var(--accent-glow); transition: height 0.1s; }
+        .laser { position: absolute; width: 100%; height: 3px; background: var(--accent); box-shadow: 0 0 10px var(--accent); top: 0; display: none; }
+
+        /* Buttons */
+        .btn {
+            background: var(--accent);
+            color: white; border: none; padding: 18px;
+            border-radius: 16px; font-size: 16px; font-weight: 700;
+            width: 100%; margin-bottom: 12px;
+        }
+
+        .tab-bar {
+            position: fixed; bottom: 0; left: 0; width: 100%; height: 85px;
+            background: var(--panel); border-top: 1px solid var(--border);
+            display: flex; justify-content: space-around;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        .tab-item {
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center; color: var(--text-muted); flex: 1;
+        }
+        .tab-item.active { color: var(--accent); }
+        .tab-item span { font-size: 22px; margin-bottom: 4px; }
+        .tab-item label { font-size: 11px; font-weight: 600; }
+
+        .badge {
+            padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 700;
+            text-transform: uppercase; margin-left: 8px;
+        }
+        .badge-success { background: #d1fae5; color: #065f46; }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="screen-login" class="screen active">
+        <div style="text-align: center; margin-top: 60px;">
+            <div style="font-size: 40px; font-weight: 800; letter-spacing: -1px;">ANAM <span style="color: var(--accent)">Patient</span></div>
+            <p style="color: var(--text-muted)">Tu salud en tu mano</p>
+        </div>
+        <div style="margin-top: 60px;">
+            <div style="margin-bottom: 20px;">
+                <input type="text" placeholder="Correo electrónico" style="width:100%; padding:16px; border-radius:14px; border:1px solid var(--border); background: var(--panel); color: var(--text);">
+            </div>
+            <button class="btn" onclick="showScreen('screen-auth')">Ingresar con Huella</button>
+            <p style="text-align: center; font-size: 14px; color: var(--text-muted)">¿Problemas para entrar? <a href="#" style="color: var(--accent)">Soporte</a></p>
+        </div>
+    </div>
+
+    <div id="screen-auth" class="screen">
+        <h2 style="text-align: center;">Identidad Digital</h2>
+        <p id="auth-status" style="text-align: center; color: var(--text-muted)">Inicia el escaneo para validar tu acceso</p>
+        
+        <div class="scanner-container">
+            <div class="scanner-fill" id="fill"></div>
+            <div class="laser" id="laser"></div>
+            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 70px; opacity: 0.1;">👤</div>
+        </div>
+
+        <button class="btn" id="btn-scan" onclick="startScan()">Validar Identidad</button>
+        <button class="btn" style="background:transparent; color: var(--text-muted)" onclick="showScreen('screen-login')">Cancelar</button>
+    </div>
+
+    <div id="screen-dash" class="screen" style="padding-bottom: 100px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <div>
+                <span style="color: var(--text-muted); font-size: 14px;">Hola de nuevo,</span>
+                <h2 style="margin:0;">Ricardo Ignacio</h2>
+            </div>
+            <div onclick="toggleTheme()" style="background: var(--panel); padding: 10px; border-radius: 12px; border: 1px solid var(--border);">🌓</div>
+        </div>
+
+        <div id="content-home">
+            <div class="card" style="background: linear-gradient(135deg, #2563EB, #1D4ED8); color: white; border: none;">
+                <span style="opacity: 0.8; font-size: 13px;">Resumen Semanal</span>
+                <h3 style="margin: 5px 0 15px 0; font-size: 20px;">Tu salud está estable</h3>
+                <div style="display: flex; gap: 15px;">
+                    <div><span style="display:block; font-weight:700;">8.2</span><span style="font-size:10px; opacity:0.8;">Score Salud</span></div>
+                    <div style="width: 1px; background: rgba(255,255,255,0.2);"></div>
+                    <div><span style="display:block; font-weight:700;">3</span><span style="font-size:10px; opacity:0.8;">Citas este mes</span></div>
+                </div>
+            </div>
+
+            <div class="grid-stats">
+                <div class="stat-card">
+                    <span class="stat-label">IMC</span>
+                    <span class="stat-value">22.4</span>
+                    <span class="badge badge-success" style="font-size: 9px;">Normal</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">PESO</span>
+                    <span class="stat-value">72 <small>kg</small></span>
+                    <span style="font-size: 10px; color: var(--text-muted)">+0.5kg este mes</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">AGUA</span>
+                    <span class="stat-value">1.8 <small>L</small></span>
+                    <div style="width:100%; background:#e2e8f0; height:4px; border-radius:2px; margin-top:8px;">
+                        <div style="width:70%; background:var(--accent); height:100%;"></div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">PASOS</span>
+                    <span class="stat-value">8,420</span>
+                    <span style="font-size: 10px; color: var(--success)">Meta: 84%</span>
+                </div>
+            </div>
+
+            <h4 style="margin-bottom: 12px;">Próxima Acción</h4>
+            <div class="card" style="display: flex; align-items: center; gap: 15px;">
+                <div style="background: #eff6ff; padding: 12px; border-radius: 14px; font-size: 20px;">💊</div>
+                <div>
+                    <div style="font-weight: 700; font-size: 14px;">Tomar Multivitamínico</div>
+                    <div style="font-size: 12px; color: var(--text-muted);">En 15 minutos • Con comida</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="content-recetas" class="hidden">
+            <h3 style="margin-bottom: 20px;">Mis Recetas</h3>
+            <div class="card">
+                <div style="display:flex; justify-content: space-between; margin-bottom: 10px;">
+                    <span style="font-weight: 700;">Dr. Martinez</span>
+                    <span style="font-size: 12px; color: var(--text-muted);">14 Feb 2026</span>
+                </div>
+                <div style="font-size: 14px; border-top: 1px solid var(--border); padding-top: 10px;">
+                    • Paracetamol 500mg (Cada 8h)<br>
+                    • Reposo por 24 horas
+                </div>
+                <button style="margin-top: 15px; width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font-weight: 600;">Ver PDF</button>
+            </div>
+        </div>
+
+        <div class="tab-bar">
+            <div class="tab-item active" onclick="switchTab('home', this)">
+                <span>🏠</span><label>Inicio</label>
+            </div>
+            <div class="tab-item" onclick="switchTab('recetas', this)">
+                <span>📋</span><label>Recetas</label>
+            </div>
+            <div class="tab-item" onclick="showScreen('screen-login')">
+                <span>🚪</span><label>Salir</label>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function switchTab(tab, el) {
+            document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+            el.classList.add('active');
+            document.getElementById('content-home').classList.add('hidden');
+            document.getElementById('content-recetas').classList.add('hidden');
+            document.getElementById('content-' + tab).classList.remove('hidden');
+        }
+
+        function startScan() {
+            const fill = document.getElementById('fill');
+            const laser = document.getElementById('laser');
+            const status = document.getElementById('auth-status');
+            const btn = document.getElementById('btn-scan');
+            
+            btn.disabled = true;
+            laser.style.display = 'block';
+            let progress = 0;
+
+            const interval = setInterval(() => {
+                progress += 2;
+                fill.style.height = progress + '%';
+                laser.style.top = progress + '%';
+
+                if(progress == 20) status.innerText = "Sincronizando con sensor...";
+                if(progress == 60) status.innerText = "Cifrando datos biográficos...";
+
+                if(progress >= 100) {
+                    clearInterval(interval);
+                    status.innerText = "¡Bienvenido, Ricardo!";
+                    status.style.color = "var(--success)";
+                    setTimeout(() => {
+                        showScreen('screen-dash');
+                        progress = 0; fill.style.height = '0%';
+                        btn.disabled = false; laser.style.display = 'none';
+                    }, 1000);
+                }
+            }, 40);
+        }
+
+        function toggleTheme() {
+            const body = document.body;
+            if(body.getAttribute('data-theme') === 'dark') {
+                body.removeAttribute('data-theme');
+            } else {
+                body.setAttribute('data-theme', 'dark');
+            }
+        }
+    </script>
+</body>
+</html>
